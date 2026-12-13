@@ -1,0 +1,148 @@
+{
+  "acceptance": {
+    "false_triggers_per_hour_max": 1,
+    "latency_p95_sec_max": 2.5,
+    "note": "Desk-feed real sermon recording; see docs/03-evaluation-plan.md",
+    "reference_recall_min": 0.9
+  },
+  "date": "2026-12-13",
+  "files": [
+    {
+      "effort": "read 10 min",
+      "path": "README-FOR-JOEL.md",
+      "phase": 1,
+      "purpose": "Main guide: TL;DR, MVP path, file map, phases, caveats",
+      "target": "(read first)"
+    },
+    {
+      "effort": "read 15 min",
+      "path": "docs/01-architecture-fit.md",
+      "phase": 1,
+      "purpose": "Gap analysis, language modes en/ml/bilingual, pseudo-streaming partials, endpointing, latency budget",
+      "target": "docs/ (reference)"
+    },
+    {
+      "effort": "read 10 min",
+      "path": "docs/02-model-choice.md",
+      "phase": 1,
+      "purpose": "Model comparison, licences, sizes, code-mixing risks, download URLs",
+      "target": "docs/ (reference)"
+    },
+    {
+      "effort": "half day with recordings",
+      "path": "docs/03-evaluation-plan.md",
+      "phase": 1,
+      "purpose": "Real-sermon test protocol, acceptance thresholds, confusion-mining loop",
+      "target": "docs/ (reference)"
+    },
+    {
+      "effort": "5 min",
+      "path": "docs/04-licence-and-attribution.md",
+      "phase": 1,
+      "purpose": "Exact NOTICE lines, SHA-256 pins, CC-BY-4.0 attribution",
+      "target": "NOTICE + README licences section"
+    },
+    {
+      "effort": "drop-in",
+      "path": "service/malayalam_asr.py",
+      "phase": 1,
+      "purpose": "IndicConformer recognizer builder, utterance decode, pseudo-streaming partial decoder, RMS endpointer, Malayalam priority/complete-ref regexes, WAV smoke test CLI",
+      "target": "service/malayalam_asr.py (new file)"
+    },
+    {
+      "effort": "30 min",
+      "path": "service/stream_asr_ml_patch.md",
+      "phase": 1,
+      "purpose": "CLI args, recognizer branching, refiner rules, live/WAV wiring reusing refine_q and emit()",
+      "target": "service/stream_asr.py (edits)"
+    },
+    {
+      "effort": "15 min",
+      "path": "lib/streamAsrManager_ml_patch.md",
+      "phase": 1,
+      "purpose": "Language state, per-language spawn args, status fields, bilingual final routing",
+      "target": "lib/streamAsrManager.js (+ server.js route)"
+    },
+    {
+      "effort": "10 min",
+      "path": "lib/malayalam_manglish_numbers.js",
+      "phase": 1,
+      "purpose": "Manglish numbers 11-176: teens, tens, joined compounds, hundreds, ordinals, phrase parser, transliterated-English seeds",
+      "target": "merge into lib/refparse/malayalam.js"
+    },
+    {
+      "effort": "review 15 min",
+      "path": "lib/confusions_ml_additions.json",
+      "phase": 1,
+      "purpose": "17 book + 5 keyword SEED confusions (unverified, provisional, requiresSlot)",
+      "target": "merge into lib/refparse/confusions.json (review first)"
+    },
+    {
+      "effort": "10 min",
+      "path": "scripts/download-malayalam-model.js",
+      "phase": 1,
+      "purpose": "SHA-256-verified download / offline USB copy of model.int8.onnx + tokens.txt",
+      "target": "scripts/download-malayalam-model.js or merge MODELS_ENTRY into scripts/download-models.js"
+    },
+    {
+      "effort": "drop-in",
+      "path": "test/malayalam_fixtures.json",
+      "phase": 1,
+      "purpose": "30 Malayalam parser fixtures: script, Manglish, code-mixed, ranges, numbered books, context follow-ups, hard negatives",
+      "target": "merge into test/corpus/fixtures.json"
+    },
+    {
+      "effort": "drop-in",
+      "path": "test/malayalam_numbers.test.js",
+      "phase": 1,
+      "purpose": "13 node --test cases for the Manglish number extension (all passing at pack time)",
+      "target": "test/malayalam_numbers.test.js (new file)"
+    },
+    {
+      "effort": "15 min",
+      "path": "ui/language-selector_patch.md",
+      "phase": 1,
+      "purpose": "English / Malayalam / Bilingual segmented control, model-download banner, font fallback",
+      "target": "public/index.html, public/app.js, public/style.css (edits)"
+    }
+  ],
+  "model": {
+    "files": [
+      {
+        "bytes": 137677591,
+        "file": "model.int8.onnx",
+        "sha256": "390b8f9e7092324d9da586829114db62f792e917d59e86e57771f058ff0d6733",
+        "url": "https://huggingface.co/akm9191/sherpa-onnx-indicconformer-ml-int8/resolve/main/model.int8.onnx"
+      },
+      {
+        "bytes": 2823,
+        "file": "tokens.txt",
+        "sha256": "6b025c3055708763a952d21b73556ed02c9abd88cc706ff42e3cb94a984bdb88",
+        "url": "https://huggingface.co/akm9191/sherpa-onnx-indicconformer-ml-int8/resolve/main/tokens.txt"
+      }
+    ],
+    "measured_fleurs_ml": {
+      "cer": 0.058,
+      "note": "60 FLEURS ml_in test clips, clean read speech; sermon performance must be measured (docs/03)",
+      "rtf": 0.057,
+      "wer": 0.267
+    },
+    "name": "sherpa-onnx-indicconformer-ml-int8",
+    "packaging": "CC-BY-4.0 (jeswinjestin lineage)",
+    "source": "akm9191/sherpa-onnx-indicconformer-ml-int8 (Hugging Face)",
+    "weights": "AI4Bharat IndicConformer Malayalam, MIT"
+  },
+  "pack": "malayalam-transcription-for-voice-assist-for-verseview",
+  "phases": {
+    "1": "Offline IndicConformer-ml MVP (this pack)",
+    "2": "Optional Whisper-small-malayalam-v2 CT2 int8 deadline-skipped refiner",
+    "3": "Optional Sarvam cloud opt-in (breaks offline promise, default off)"
+  },
+  "summary": "Offline Malayalam ASR (AI4Bharat IndicConformer-ml int8 via sherpa-onnx) feeding the existing RefParse v2 Malayalam parser. No new app, no protocol change, no new pip dependencies.",
+  "target": {
+    "author": "Joel James",
+    "repo": "joel-devbox/voice-assist-for-verseview",
+    "version": "v1.0.0-rc.2"
+  },
+  "version": "1.0.0"
+}
