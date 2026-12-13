@@ -16,6 +16,15 @@ Packaging: `akm9191/sherpa-onnx-indicconformer-ml-int8` on Hugging Face.
   - https://huggingface.co/akm9191/sherpa-onnx-indicconformer-ml-int8/resolve/main/tokens.txt
   - Model card: https://huggingface.co/akm9191/sherpa-onnx-indicconformer-ml-int8
 
+## Alignment with the attempts already parked
+
+This recommendation was checked against the routes already tried and parked in this project, and it agrees with those verdicts:
+
+- **Whisper (faster-whisper / small / medium) on CPU: parked, correctly.** Too slow for the ~1.5 s live-latency budget on a quad-core church laptop, and prone to hallucinations on Malayalam speech, which caused false Bible triggers before the englishness guard. Nothing in this pack resurrects Whisper as a live engine. The fine-tuned `whisper-small-malayalam-v2` appears only as an optional Phase 2 refiner that the existing deadline scheduler may skip, and its output is never trusted without the same false-trigger evaluation as everything else (`03-evaluation-plan.md`).
+- **PyTorch / HuggingFace transformers (`ml_asr_server.py`, removed): parked, correctly.** A ~2+ GB PyTorch runtime, slow startup, and installer bloat are incompatible with the lightweight CPU-only sherpa-onnx design. This pack adds **no PyTorch and no new pip dependencies**: IndicConformer is NeMo-based, but the recommended packaging is a pre-exported ONNX model loaded by `sherpa_onnx.OfflineRecognizer.from_nemo_ctc`, i.e. the runtime already pinned in `service/requirements.txt`. Installer impact is the 138 MB int8 model only, downloaded and SHA-256-verified the same way as the existing models.
+- **IndicConformer → ONNX / sherpa-onnx: this is the project's own #1 Malayalam v2 candidate**, and this pack is a concrete implementation of it rather than a competing proposal. Terminology mapping: in the v2 architecture it is the opt-in Malayalam model (described there as a Pass-2 slot). In `ml` mode it produces the finals directly, because the English streaming Pass 1 cannot emit Malayalam script; in `bilingual` mode it runs as the parallel Malayalam pass on the same utterances, which is the Pass-2-style slot. Either way the JSONL protocol, parser, and ContextEngine are unchanged.
+- **The englishness guard stays, but must become language-aware.** The guard exists because hallucinated transcripts created false triggers; that protection is still wanted for English-engine output. It must not, however, suppress Malayalam-script finals from the ML engine, whose `lowEnglishness` is expected and correct. The routing rule is script-first: Malayalam script (U+0D00–U+0D7F) overrides the englishness flag; the guard continues to apply to Latin-script finals exactly as today. See `lib/streamAsrManager_ml_patch.md` section 8.
+
 ### Measured performance (model card, Oct 2026)
 
 60 clips (936 s) from the FLEURS `ml_in` test split, punctuation stripped, numbers not normalised:

@@ -96,7 +96,13 @@ Existing fields (`installed`, `running`, `model`, `pass1Only`, …) keep their m
 
 ## 8. `handlePythonMessage()` — bilingual routing (the only behavioural change)
 
-Today, `final` handling computes `estimateEnglishness` and `lowEnglishness`, then calls `processText`. In `ml` mode nothing changes: finals are Malayalam, `lowEnglishness` will be true, and that flag is informational.
+Today, `final` handling computes `estimateEnglishness` and `lowEnglishness`, then calls `processText`. **Make the englishness guard language-aware before anything else in this section.** The guard was added because Whisper hallucinations on Malayalam speech caused false Bible triggers, and it should keep doing that job for English-engine output. But a Malayalam-script final from the ML engine will always score low Englishness, correctly. If the guard suppresses or down-weights low-Englishness finals anywhere in the chain (final handling, candidate scoring, or Auto-Present eligibility), Malayalam will silently never trigger. The rule:
+
+- If the final's text contains Malayalam script (`/[\u0D00-\u0D7F]/`) and the active language is `ml` or `bilingual`, the englishness guard does not apply. Script presence is the routing signal; `lowEnglishness` is expected and informational.
+- Latin-script finals keep today's guard behaviour unchanged, in every mode. That is where hallucination protection belongs.
+- Log guard bypasses (`englishness_guard_bypassed_ml_script`) alongside the existing guard logs, so session logs show exactly why a Malayalam final was allowed through. The evaluation plan (`docs/03-evaluation-plan.md`) counts false triggers per hour from these logs, and the guard's protection is measured, not assumed.
+
+In `ml` mode that is the only change: finals are Malayalam, and with the script-first rule above they flow to `processText` exactly like English finals do today.
 
 In `bilingual` mode both engines emit finals for the same utterance. Route before `processText`:
 
